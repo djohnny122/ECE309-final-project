@@ -20,11 +20,8 @@ ContextPlan select_context(const std::vector<ContextItem>& items,
     //    collect the indices still marked true, in ascending order.
     //  * total_tokens is the sum of the KEPT items; over_budget is
     //    total_tokens > budget.
-    (void)items;//remove these
-    (void)budget;
-    (void)keep_recent;
 
-    //
+    //Complete
     //create an empty ContextPlan object
     ContextPlan plan;
     //total the tokens
