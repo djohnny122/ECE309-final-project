@@ -14,7 +14,10 @@ bool DepGraph::add_node(const std::string& name) {
     }
     //otherwise, add node to requires_ and required_by_
     requires_[name] = {};
+    //node may or may not already exist in required_by_
+    if (required_by_.find(name) == required_by_.end()) {
     required_by_[name] = {};
+    }
     return true;
 }
 
@@ -93,6 +96,7 @@ bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out
         return false;
     }
     //clear out and initialize the color map
+    out->clear();
     std::unordered_map<std::string, int> color;
     for (const auto& pair : requires_) {
         color[pair.first] = 0; //white
@@ -127,11 +131,10 @@ std::vector<std::string> DepGraph::dependents(const std::string& name) const {
     while (!curr_level.empty()) {
         //create a vector for the next level
         std::vector<std::string> next_level;
-        //for each node in the current level
+        //iterate through each node in the current level as well as its dependents
         for (const auto& node : curr_level) {
-            //for each dependent of the node
             for (const auto& dep : required_by_.at(node)) {
-                //if the dependent has not been visited
+                //check if the dependent has not been visited
                 if (visited.find(dep) == visited.end()) {
                     //mark it as visited and add it to the next level
                     visited.insert(dep);
@@ -168,8 +171,8 @@ bool DepGraph::dfs(const std::string& node, std::unordered_map<std::string, int>
             *error = "cycle: ";
             //find the starting index of the requirement node in the path
             auto idx = std::find(path.begin(), path.end(), req);
-            for (idx; idx != path.end(); ++idx) {
-                *error += *idx + " -> ";
+            for (auto i = idx; i != path.end(); ++i) {
+                *error += *i + " -> ";
             }
             //close the cycle and return false
             *error += req;
