@@ -83,4 +83,10 @@ private:
 
     Node*       root_ = nullptr;
     std::size_t count_ = 0;
+
+    //helper function delcarations NOT definitions (in cpp)
+    static void destroy(Node* n);
+    static std::size_t height_of(const Node* n);
+    static void in_order(const Node* n, const std::function<void(const MemoryRecord&)>& fn);
+    static Node* remove_node(Node* n, std::uint64_t id, bool* removed);
 };

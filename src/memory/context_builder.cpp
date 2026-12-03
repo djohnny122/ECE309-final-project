@@ -20,8 +20,41 @@ ContextPlan select_context(const std::vector<ContextItem>& items,
     //    collect the indices still marked true, in ascending order.
     //  * total_tokens is the sum of the KEPT items; over_budget is
     //    total_tokens > budget.
-    (void)items;
+    (void)items;//remove these
     (void)budget;
     (void)keep_recent;
+
+    //
+    //create an empty ContextPlan object
+    ContextPlan plan;
+    //total the tokens
+    std::size_t total_tokens = 0;
+    for (const auto& item : items) {
+        total_tokens += item.tokens;
+    }
+    //if they fit, keep everything
+    if (total_tokens <= budget) {
+        plan.total_tokens = total_tokens;
+        plan.over_budget = false;
+        for (std::size_t i = 0; i < items.size(); ++i) {
+            plan.keep.push_back(i);
+        }
+        return plan;
+    }
+    //otherwise push every unproctected item onto a MinHeap keyed on (drop_rank(role), index)
+    //initialize keep_recent_start
+    std::size_t keep_recent_start = 0;
+    if (keep_recent < items.size()) {
+        keep_recent_start = items.size() - keep_recent;
+    }
+    //create heap
+    MinHeap<std::pair<int, std::size_t>> heap;
+    std::vector<bool> keep(items.size(), true);
+    //determine if an item is protected
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        const auto& item = items[i];
+        if (item.role == Role::System || item.pinned || i >= keep_recent_start) {
+            continue; //protected item
+        }
     return {};
 }
