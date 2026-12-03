@@ -1,6 +1,8 @@
 // src/skills/dep_graph.cpp — YOU IMPLEMENT. Spec §6.2.
 
 #include "skills/dep_graph.h"
+#include <unordered_set>    // for BFS
+#include <algorithm>
 
 bool DepGraph::add_node(const std::string& name) {
     // TODO
@@ -83,13 +85,24 @@ bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out
     //  * Order of checks for each edge: missing node, then gray (cycle),
     //    then white (visit). Black: skip, that is not a cycle.
     //  * Separators are exactly " -> " (space, dash, greater-than, space).
-    (void)root;
-    (void)out;
 
-    //
-    //
-    *error = "not implemented";
-    return false;
+    //Complete
+    //check if root exists in requires_
+    if (requires_.find(root) == requires_.end()) {
+        *error = "unknown: " + root;
+        return false;
+    }
+    //clear out and initialize the color map
+    std::unordered_map<std::string, int> color;
+    for (const auto& pair : requires_) {
+        color[pair.first] = 0; //white
+    }
+    std::vector<std::string> path;
+    //call the dfs helper function
+    if (!dfs(root, color, path, out, error)) {
+        return false;
+    }
+    return true;
 }
 
 std::vector<std::string> DepGraph::dependents(const std::string& name) const {
@@ -102,8 +115,38 @@ std::vector<std::string> DepGraph::dependents(const std::string& name) const {
     //    name alone loses the nearest-first order.
     //  * std::queue<std::pair<std::string, int>> (node, distance) works, or
     //    process one level (a vector) at a time.
-    (void)name;
-    return {};
+
+    //Complete
+    //create a vector to store the result
+    std::vector<std::string> result;
+    //create a visited set that already contains name
+    std::unordered_set<std::string> visited = {name};
+    //create a vector for the current level that contains name
+    std::vector<std::string> curr_level = {name};
+    //while there are nodes in the current level
+    while (!curr_level.empty()) {
+        //create a vector for the next level
+        std::vector<std::string> next_level;
+        //for each node in the current level
+        for (const auto& node : curr_level) {
+            //for each dependent of the node
+            for (const auto& dep : required_by_.at(node)) {
+                //if the dependent has not been visited
+                if (visited.find(dep) == visited.end()) {
+                    //mark it as visited and add it to the next level
+                    visited.insert(dep);
+                    next_level.push_back(dep);
+                }
+            }
+        }
+        //sort the next level alphabetically
+        std::sort(next_level.begin(), next_level.end());
+        //append the next level to the result
+        result.insert(result.end(), next_level.begin(), next_level.end());
+        //go to the next level
+        curr_level = std::move(next_level);
+    }
+    return result;
 }
 
 // helper function definition
@@ -123,8 +166,25 @@ bool DepGraph::dfs(const std::string& node, std::unordered_map<std::string, int>
         //check if the requirement node is gray (cycle)
         if (color[req] == 1) {
             *error = "cycle: ";
-            
+            //find the starting index of the requirement node in the path
+            auto idx = std::find(path.begin(), path.end(), req);
+            for (idx; idx != path.end(); ++idx) {
+                *error += *idx + " -> ";
+            }
+            //close the cycle and return false
+            *error += req;
+            return false;
         }
+        //check if the quirement node is white (not visited)
+        if (color[req] == 0) {
+            if (!dfs(req, color, path, out, error)) {
+                return false;
+            }
+        } //if the requirement node is black (already visited), do nothing
     }
-
+    //mark the current node black, remove from path, and add to out
+    color[node] = 2;
+    path.pop_back();
+    out->push_back(node);
+    return true;
 }
