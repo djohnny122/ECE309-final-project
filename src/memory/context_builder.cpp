@@ -56,5 +56,24 @@ ContextPlan select_context(const std::vector<ContextItem>& items,
         if (item.role == Role::System || item.pinned || i >= keep_recent_start) {
             continue; //protected item
         }
-    return {};
+        //push unprotected items onto the heap
+        heap.push(std::make_pair(drop_rank(item.role), i));
+    }
+    //pop/drop items until the total fits or the heap is empty
+    while (total_tokens > budget && !heap.empty()) {
+        auto entry = heap.top();
+        heap.pop();
+        std::size_t index = entry.second;
+        keep[index] = false; //mark item as dropped
+        total_tokens -= items[index].tokens;
+    }
+    //collect the indices still marked true, in ascending order
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        if (keep[i]) {
+            plan.keep.push_back(i);
+        }
+    }
+    plan.total_tokens = total_tokens;
+    plan.over_budget = total_tokens > budget;
+    return plan;
 }
