@@ -62,4 +62,4 @@ The default policy chain defends against accidental or unauthorized execution of
 
 ## 7. What I would design differently
 
-I noticed I code in several places, so if I were to redesign this I would implement more helper functions. I would also make MemoryIndex an AVL tree from the beginning since the ids arrive in increasing order.
+I noticed I code in several places, so if I were to redesign this I would implement more helper functions. I would also make MemoryIndex an AVL tree from the beginning since the ids arrive in increasing order. Finally, I'd go back implement my previous projects. I defaulted to instructor reference to be absolutely sure this section of the project was correct.
