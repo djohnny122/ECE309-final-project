@@ -209,8 +209,11 @@ TEST(heap_empty_top_pop_throws) {
 // Heap Test 2: tests k=0, k>n, compares random data againsta full sort and
 // prints for 100,000 numbers
 TEST(heap_top_k_random_timing) {
+    //create small vector of integers
     
+
 }
+
 
 // =========================================================================
 // LRU — 2 Tests (11-12)
@@ -218,11 +221,16 @@ TEST(heap_top_k_random_timing) {
 
 // LRU Test 1: Verfies updating existing keys, capacity 0, capacity 1, and
 // hit/miss/eviction statistics.
-TEST(lru_update_capacity_stats) {}
+TEST(lru_update_capacity_stats) {
+    
+}
 
 // LRU Test 2: Verfies erasing the head, middle, and tail, checking
 // keys_mru_to_lru() and stats after each operation.
-TEST(lru_erase_head_middle_tail) {}
+TEST(lru_erase_head_middle_tail) {
+
+}
+
 
 // =========================================================================
 // BST — 2 Tests (13-14)
@@ -230,10 +238,16 @@ TEST(lru_erase_head_middle_tail) {}
 
 // BST Test 1: Verifies removing a leaf, a node with one child, and the
 // root. Also checks duplicate insertion rejection.
+TEST(bst_remove_leaf_one_child_root){
+
+}
 
 // BST Test 2: Verifies in-order sorting, a manually contrcuted tree's
 // height, and printed heights for for sequential versus shiffed insertions
 // of IDs 1-1000.
+TEST(bst_order_height_measurements){
+
+}
 
 
 // =========================================================================
@@ -242,6 +256,9 @@ TEST(lru_erase_head_middle_tail) {}
 
 // Context Test 1: Verifies system messages, pinned messages, recent
 // messages, tool-first dropping, oldest-first tie-breaking, and over_budget
+TEST(ctx_protection_priority_budget){
+
+}
 
 
 // =========================================================================
@@ -250,20 +267,32 @@ TEST(lru_erase_head_middle_tail) {}
 
 // Policy Test 1: Verifies Allowlist, ArgumentPattern, Confirm, and
 // RateLimit behavior.
+TEST(pol_individual_policy_cases){
+
+}
 
 // Policy Test 2: Verifies a chain containing another chain, including 
 // propogation of the orignal leaf policy's decision.
+TEST(pol_nested_chain){
+
+}
 
 
 // =========================================================================
 // Graph — 2 Tests (18-19)
 // =========================================================================
+TEST(graph_chain_cycles_and_missing){
 
+}
 // Graph Test 1: Verifies chain ordering, self-loop, three-node cycle, and
 // missing requirement with exact error messages.
 
 // Graph Test 2: Verifies BFS distance ordering, alphabetical ordering
 // witihin the same distance, and cycle handling.
+TEST(graph_dependents_bfs_order){
+
+}
+
 
 // =========================================================================
 // Index — 1 Test (20)
@@ -272,6 +301,8 @@ TEST(lru_erase_head_middle_tail) {}
 // Index Test 1: Verifies posting-list uniqueness, multiple documents, and 
 // average search times versus linear_search() at 100, 1000, and 5000 
 // documents
+TEST(index_postings_and_timing){
 
+}
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
