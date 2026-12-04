@@ -294,7 +294,7 @@ TEST(lru_update_capacity_stats) {
     CHECK_EQ(one.stats().evictions, std::size_t{1});
 
     //verify hit, miss, and eviction statistics.
-    one.get("second");
+    one.get("goodbye");
     one.get("missing");
     CHECK_EQ(one.stats().hits, std::size_t{1});
     CHECK_EQ(one.stats().misses, std::size_t{1});
