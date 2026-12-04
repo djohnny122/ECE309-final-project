@@ -304,8 +304,27 @@ TEST(lru_update_capacity_stats) {
 // LRU Test 2: Verfies erasing the head, middle, and tail, checking
 // keys_mru_to_lru() and stats after each operation.
 TEST(lru_erase_head_middle_tail) {
-
-
+    //create cache
+    LruCache<std::string, int> c(5);
+    c.put("a", 1);
+    c.put("b", 2);
+    c.put("c", 3);
+    c.put("d", 4);
+    //initail order should be d, c, b, a
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"d", "c", "b", "a"}));
+    //erase the head
+    CHECK(c.erase("d"));
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"c", "b", "a"}));
+    //erase a middle node
+    CHECK(c.erase("b"));
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"c", "a"}));
+    //erase the tail
+    CHECK(c.erase("a"));
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"c"}));
+    //erasing a key that doesn't exist should fail
+    CHECK(!c.erase("missing"));
+    CHECK_EQ(c.size(), std::size_t{1});
+    CHECK_EQ(c.stats().evictions, std::size_t{0});
 }
 
 
@@ -418,23 +437,47 @@ TEST(pol_individual_policy_cases){
 // Policy Test 2: Verifies a chain containing another chain, including 
 // propogation of the orignal leaf policy's decision.
 TEST(pol_nested_chain){
-
+    
 }
 
 
 // =========================================================================
 // Graph — 2 Tests (18-19)
 // =========================================================================
+
+// Graph Test 1: Verifies chain ordering, self-loop, three-node cycle, and
+// missing requirement with exact error messages.
 TEST(graph_chain_cycles_and_missing){
 
 }
-// Graph Test 1: Verifies chain ordering, self-loop, three-node cycle, and
-// missing requirement with exact error messages.
 
 // Graph Test 2: Verifies BFS distance ordering, alphabetical ordering
 // witihin the same distance, and cycle handling.
-TEST(graph_dependents_bfs_order){
+TEST(graph_dependents_bfs_order) {
+    //create a graph
+    DepGraph g;
+    for (const char* name : {"a", "b", "c", "d", "e", "f"}) {
+        g.add_node(name);
+    }
+    //a and b require x 
+    //c requires a 
+    //d requires b
+    //e and f require c
+    g.add_edge("a", "x");
+    g.add_edge("b", "x");
+    g.add_edge("c", "a");
+    g.add_edge("d", "b");
+    g.add_edge("e", "c");
+    g.add_edge("f", "c");
 
+    CHECK_EQ(g.dependents("x"), (std::vector<std::string>{"a", "b", "c", "d", "e", "f"}));
+
+    //add a cycle to make sure BFS does not repeat nodes
+    g.add_edge("a", "e");
+    CHECK_EQ(g.dependents("x"), (std::vector<std::string>{"a", "b", "c", "d", "e", "f"}));
+
+    //a node with no dependents should return an empty vector
+    CHECK(g.dependents("f").empty());
 }
 
 
