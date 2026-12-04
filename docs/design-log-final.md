@@ -10,6 +10,7 @@
 <!-- List every pointer change in (a) a get() hit on a middle node and
      (b) a put() that evicts. Then argue O(1). -->
 
+My LRU cache uses an std::unordered_map with a doubly linked list to keep track of stored entires. The map allows a key to an entry to be located in a fixed amount of time. The head pointing to the most recently used entry, while the tail points to the least used entry.
 
 A get() hit on a middle node causes the following pointer changes to occur:
      1. node->prev->next = node->next
@@ -18,18 +19,24 @@ A get() hit on a middle node causes the following pointer changes to occur:
      4. node->next = head
      5. head->prev = node
      6. head = node
+
 A put() that evicts causes the following pointer changes to occur:
      1. tail->prev->next = nullptr
      2. tail = tail->prev
         *old tail gets deleted
-     3. 
-     4.
-My LRU cache uses an std::unordered_map with a doubly linked list to keep track of stored entires. The map allows a key to an entry to be located in a fixed amount of time, allowing O(1) constant-time lookup, while the linked list maintains order of use.
+     3. node->prev = nullptr
+     4. node->next = head
+     5. head->prev = node
+     6. head = node
+
+Both operation maintain the expected O(1) because they use a hash map and a fixed number of pointer updates, neither needing to search through the linked list.
 
 ## 2. Heap and top_k
 <!-- Why is top_k O(n log k)? One measurement against a full sort. -->
 
-top_k maintains a min heap coataining at most k elements. Each heap operation costs O(log k)
+The top_k function uses a min-heap containing at most k elements, specifically the k largest elements encountered so far. The smallest currently in the heap is always at the top. First, elements are inserted until the heap contains k elements. For each remaining element, the function compares it with the top of the heap. If the new element is larger, the smallest element is removed and replaced with the new one. Otherwise, the element is skipped. After processing all the elements, the heap is emptied into a vector and the vector is reversed so that the result is largest first.
+
+This approach takes O(n log k) time because the heap never contains more than k elements. Inserting or removing an element therefore takes O(log k), and processing all n elements takes O(n log k) in the worst case. It also uses O(k) extra space. Sorting the entire collection would take O(n log n), which does more work when k is much smaller than n because it orders every element instead of keeping only the k largest.
 
 ## 3. BST height
 <!-- Your printed heights for ids 1..1000 inserted in order vs. shuffled.
