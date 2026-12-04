@@ -192,5 +192,86 @@ TEST(index_ranking_and_ties) {
 // =========================================================================
 // Your tests (at least 12 more). Spec §8 lists what they must cover.
 // =========================================================================
+// =========================================================================
+// Heap — 2 Tests (9-10)
+// =========================================================================
+
+// Heap Test 1: calling top() and pop() on an empty heap should throw an
+// exception
+TEST(heap_empty_top_pop_throws) {
+    //create an empty min heap of integers
+    MinHeap<int> h;
+    //check that calling top() and pop() on the empty heap throws an exception
+    CHECK_THROWS(h.top(), std::out_of_range);
+    CHECK_THROWS(h.pop(), std::out_of_range);
+}
+
+// Heap Test 2: tests k=0, k>n, compares random data againsta full sort and
+// prints for 100,000 numbers
+TEST(heap_top_k_random_timing) {
+    
+}
+
+// =========================================================================
+// LRU — 2 Tests (11-12)
+// =========================================================================
+
+// LRU Test 1: Verfies updating existing keys, capacity 0, capacity 1, and
+// hit/miss/eviction statistics.
+TEST(lru_update_capacity_stats) {}
+
+// LRU Test 2: Verfies erasing the head, middle, and tail, checking
+// keys_mru_to_lru() and stats after each operation.
+TEST(lru_erase_head_middle_tail) {}
+
+// =========================================================================
+// BST — 2 Tests (13-14)
+// =========================================================================
+
+// BST Test 1: Verifies removing a leaf, a node with one child, and the
+// root. Also checks duplicate insertion rejection.
+
+// BST Test 2: Verifies in-order sorting, a manually contrcuted tree's
+// height, and printed heights for for sequential versus shiffed insertions
+// of IDs 1-1000.
+
+
+// =========================================================================
+// Context — 1 Test (15)
+// =========================================================================
+
+// Context Test 1: Verifies system messages, pinned messages, recent
+// messages, tool-first dropping, oldest-first tie-breaking, and over_budget
+
+
+// =========================================================================
+// Policy — 2 Tests (16-17)
+// =========================================================================
+
+// Policy Test 1: Verifies Allowlist, ArgumentPattern, Confirm, and
+// RateLimit behavior.
+
+// Policy Test 2: Verifies a chain containing another chain, including 
+// propogation of the orignal leaf policy's decision.
+
+
+// =========================================================================
+// Graph — 2 Tests (18-19)
+// =========================================================================
+
+// Graph Test 1: Verifies chain ordering, self-loop, three-node cycle, and
+// missing requirement with exact error messages.
+
+// Graph Test 2: Verifies BFS distance ordering, alphabetical ordering
+// witihin the same distance, and cycle handling.
+
+// =========================================================================
+// Index — 1 Test (20)
+// =========================================================================
+
+// Index Test 1: Verifies posting-list uniqueness, multiple documents, and 
+// average search times versus linear_search() at 100, 1000, and 5000 
+// documents
+
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
