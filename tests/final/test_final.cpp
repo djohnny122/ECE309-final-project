@@ -44,6 +44,12 @@
 #include <utility>
 #include <vector>
 
+//needed for benchmarks
+#include <random>
+#include <algorithm>
+#include <chrono>
+#include <iostream>
+
 // =========================================================================
 // Memory — 4 examples
 // =========================================================================
@@ -206,14 +212,50 @@ TEST(heap_empty_top_pop_throws) {
     CHECK_THROWS(h.pop(), std::out_of_range);
 }
 
-// Heap Test 2: tests k=0, k>n, compares random data againsta full sort and
+// Heap Test 2: tests k=0, k>n, compares random data against a full sort and
 // prints for 100,000 numbers
 TEST(heap_top_k_random_timing) {
-    //create small vector of integers
+    //k == 0 should give empty
+    CHECK(top_k(std::vector<int>{3, 2, 1}, 0).empty());
+    CHECK(top_k(std::vector<int>{}, 5).empty());
+    //k > n should give everything with the largest first
+    CHECK_EQ(top_k(std::vector<int>{1, 3, 2}, 5), (std::vector<int>{3, 2, 1}));
     
+    //100,000 "random" numbers (random in order fixed in generation)
+    std::mt19937 rng(309);
+    std::uniform_int_distribution<int> dist(0, 1000000);
+    //assemble the rng vector
+    std::vector<int> numbers;
+    for (int i = 0; i < 100000; i++){
+        numbers.push_back(dist(rng));
+    }
+    //make a copy and sort it to get the expected result
+    std::vector<int> expected = numbers;
+    std::sort(expected.begin(), expected.end(), std::greater<int>());
 
+    //get the 10 largest numbers using top_k
+    std::vector<int> top = top_k(numbers, 10);
+    expected.resize(10);
+    //vectors should match
+    CHECK_EQ(top, expected);
+
+    //time how long top_k takes to find the 10 largest numbers
+    auto start = std::chrono::steady_clock::now();
+    top_k(numbers, 10);
+    auto end = std::chrono::steady_clock::now();
+    double top_k_time = std::chrono::duration<double, std::milli>(end - start).count();
+    //time how long std::sort takes to sort all 100,000 numbers
+    std::vector<int> sorted = numbers;
+    start = std::chrono::steady_clock::now();
+    std::sort(sorted.begin(), sorted.end(), std::greater<int>());
+    end = std::chrono::steady_clock::now();
+    double sort_time = std::chrono::duration<double, std::milli>(end - start).count();
+    
+    //display the timing results
+    std::cout << "\nHeap timing comparison:\n";
+    std::cout << "top_k (k=10): " << top_k_time << " ms\n";
+    std::cout << "std::sort:    " << sort_time << " ms\n";
 }
-
 
 // =========================================================================
 // LRU — 2 Tests (11-12)
@@ -222,12 +264,47 @@ TEST(heap_top_k_random_timing) {
 // LRU Test 1: Verfies updating existing keys, capacity 0, capacity 1, and
 // hit/miss/eviction statistics.
 TEST(lru_update_capacity_stats) {
+    //create a cache
+    LruCache<std::string, int> cache(2);
+
+    cache.put("one", 1);
+    cache.put("two", 2);
+    //update should not cause eviction
+    cache.put("one", 10);
+    REQUIRE(cache.get("one") != nullptr);
+    CHECK_EQ(*cache.get("one"), 10);
+    CHECK_EQ(cache.size(), std::size_t{2});
+    CHECK_EQ(cache.stats().evictions, std::size_t{0});
     
+    //caapcity 0 should never store anything
+    LruCache<std::string, int> zero(0);
+    zero.put("blobfish", 5);
+    CHECK(!zero.contains("blobfish"));
+    CHECK(zero.get("blobfish") == nullptr);
+    CHECK_EQ(zero.size(), std::size_t{0});
+
+    //capacity 1 must evict its old entry
+    LruCache<std::string, int> one(1);
+    one.put("hello", 1);
+    one.put("goodbye", 2);
+
+    CHECK(!one.contains("hello"));
+    CHECK(one.contains("goodbye"));
+    CHECK_EQ(one.size(), std::size_t{1});
+    CHECK_EQ(one.stats().evictions, std::size_t{1});
+
+    //verify hit, miss, and eviction statistics.
+    one.get("second");
+    one.get("missing");
+    CHECK_EQ(one.stats().hits, std::size_t{1});
+    CHECK_EQ(one.stats().misses, std::size_t{1});
+    CHECK_EQ(one.stats().evictions, std::size_t{1});
 }
 
 // LRU Test 2: Verfies erasing the head, middle, and tail, checking
 // keys_mru_to_lru() and stats after each operation.
 TEST(lru_erase_head_middle_tail) {
+
 
 }
 
@@ -238,15 +315,82 @@ TEST(lru_erase_head_middle_tail) {
 
 // BST Test 1: Verifies removing a leaf, a node with one child, and the
 // root. Also checks duplicate insertion rejection.
-TEST(bst_remove_leaf_one_child_root){
+TEST(bst_remove_leaf_one_child_root) {
+    MemoryIndex t;
 
+    //build a tree with a leaf, a one-child node, and a root.
+    REQUIRE(t.insert({50, "root"}));
+    REQUIRE(t.insert({30, "left"}));
+    REQUIRE(t.insert({70, "right"}));
+    REQUIRE(t.insert({20, "leaf"}));
+    REQUIRE(t.insert({60, "one child"}));
+    REQUIRE(t.insert({65, "child"}));
+
+    //a duplicate insertion should be rejected.
+    CHECK(!t.insert({50, "duplicate"}));
+    CHECK_EQ(t.size(), std::size_t{6});
+
+    //remove a leaf.
+    CHECK(t.remove(20));
+    CHECK(t.find(20) == nullptr);
+
+    //remove a node with one child.
+    CHECK(t.remove(60));
+    CHECK(t.find(60) == nullptr);
+    REQUIRE(t.find(65) != nullptr);
+
+    //remove the root, which has two children.
+    CHECK(t.remove(50));
+    CHECK(t.find(50) == nullptr);
+
+    //verify remaining IDs are sorted.
+    std::vector<std::uint64_t> ids;
+    t.for_each_in_order(
+        [&](const MemoryRecord& r) { ids.push_back(r.id); });
+
+    CHECK_EQ(ids, (std::vector<std::uint64_t>{30, 65, 70}));
+    CHECK_EQ(t.size(), std::size_t{3});
+
+    //removing a nonexistent ID should fail.
+    CHECK(!t.remove(100));
 }
 
 // BST Test 2: Verifies in-order sorting, a manually contrcuted tree's
 // height, and printed heights for for sequential versus shiffed insertions
 // of IDs 1-1000.
-TEST(bst_order_height_measurements){
+TEST(bst_order_height_measurements) {
+    //test a manually constructed balanced tree.
+    MemoryIndex balanced;
+    for (std::uint64_t id : {4, 2, 6, 1, 3, 5, 7}) {
+        REQUIRE(balanced.insert({id, "record"}));
+    }
+    CHECK_EQ(balanced.height(), std::size_t{3});
+    std::vector<std::uint64_t> ids;
+    balanced.for_each_in_order(
+        [&](const MemoryRecord& r) { ids.push_back(r.id); });
 
+    CHECK_EQ(ids, (std::vector<std::uint64_t>{1, 2, 3, 4, 5, 6, 7}));
+    //insert IDs 1 through 1000 sequentially.
+    MemoryIndex sequential;
+    for (std::uint64_t id = 1; id <= 1000; ++id) {
+        REQUIRE(sequential.insert({id, "record"}));
+    }
+    //insert the same IDs in shuffled order.
+    std::vector<std::uint64_t> shuffled_ids;
+    for (std::uint64_t id = 1; id <= 1000; ++id) {
+        shuffled_ids.push_back(id);
+    }
+    std::mt19937 rng(309);
+    std::shuffle(shuffled_ids.begin(), shuffled_ids.end(), rng);
+    MemoryIndex shuffled;
+    for (std::uint64_t id : shuffled_ids) {
+        REQUIRE(shuffled.insert({id, "record"}));
+    }
+    std::cout << "\nBST height measurements:\n";
+    std::cout << "Sequential insertion: " << sequential.height() << '\n';
+    std::cout << "Shuffled insertion:   " << shuffled.height() << '\n';
+    CHECK_EQ(sequential.height(), std::size_t{1000});
+    CHECK(shuffled.height() < sequential.height());
 }
 
 
@@ -301,8 +445,65 @@ TEST(graph_dependents_bfs_order){
 // Index Test 1: Verifies posting-list uniqueness, multiple documents, and 
 // average search times versus linear_search() at 100, 1000, and 5000 
 // documents
-TEST(index_postings_and_timing){
-
+TEST(index_postings_and_timing) {
+    //first, verify posting-list uniqueness.
+    SkillIndex unique;
+    unique.add(0, "alpha alpha beta");
+    unique.add(1, "alpha gamma");
+    unique.add(2, "beta beta gamma");
+    REQUIRE(unique.postings("alpha") != nullptr);
+    CHECK_EQ(*unique.postings("alpha"), (std::vector<std::size_t>{0, 1}));
+    
+    REQUIRE(unique.postings("beta") != nullptr);
+    CHECK_EQ(*unique.postings("beta"), (std::vector<std::size_t>{0, 2}));
+    
+    REQUIRE(unique.postings("gamma") != nullptr);
+    CHECK_EQ(*unique.postings("gamma"), (std::vector<std::size_t>{1, 2}));
+    
+    CHECK(unique.postings("missing") == nullptr);
+    CHECK_EQ(unique.search("alpha beta", 10),(std::vector<std::size_t>{0, 1, 2}));
+    //generate documents for the timing comparison.
+    const std::vector<std::size_t> sizes{100, 1000, 5000};
+    const std::string query = "alpha beta gamma";
+    const int repetitions = 50;
+    std::cout << "\nSkillIndex timing (average milliseconds/query):\n";
+    std::cout << "Documents | Indexed search | Linear search\n";
+    for (std::size_t count : sizes) {
+        std::vector<std::string> docs;
+        SkillIndex index;
+        for (std::size_t i = 0; i < count; ++i) {
+            std::string doc = "document " + std::to_string(i);
+            if (i % 2 == 0) doc += " alpha";
+            if (i % 3 == 0) doc += " beta";
+            if (i % 5 == 0) doc += " gamma";
+            docs.push_back(doc);
+            index.add(i, doc);
+        }
+        //confirm both implementations return the same results.
+        CHECK_EQ(index.search(query, 10),
+                 linear_search(docs, query, 10));
+        //time indexed search.
+        auto start = std::chrono::steady_clock::now();
+        for (int i = 0; i < repetitions; ++i) {
+            index.search(query, 10);
+        }
+        auto finish = std::chrono::steady_clock::now();
+        double indexed_ms =
+            std::chrono::duration<double, std::milli>(
+                finish - start).count() / repetitions;
+        //time linear search.
+        start = std::chrono::steady_clock::now();
+        for (int i = 0; i < repetitions; ++i) {
+            linear_search(docs, query, 10);
+        }
+        finish = std::chrono::steady_clock::now();
+        double linear_ms =
+            std::chrono::duration<double, std::milli>(
+                finish - start).count() / repetitions;
+        std::cout << count << " | "
+                  << indexed_ms << " ms | "
+                  << linear_ms << " ms\n";
+    }
 }
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
